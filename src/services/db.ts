@@ -1,4 +1,24 @@
-import { BusinessSettings, Product, Category, Customer, Invoice, Payment, Enquiry, GalleryItem, WorkOrder, RawMaterial, Artisan, LogisticsShipment } from '../types';
+import {
+  BusinessSettings,
+  Product,
+  Category,
+  Customer,
+  Invoice,
+  Payment,
+  Enquiry,
+  GalleryItem,
+  WorkOrder,
+  RawMaterial,
+  Artisan,
+  LogisticsShipment,
+  Order,
+  OrderPriority,
+  OrderStatus,
+  Vendor,
+  VendorCategory,
+  InventoryMovement,
+  MovementType
+} from '../types';
 
 // Helper function to resolve image URLs reliably across relative subpaths (e.g. GitHub Pages /HOS/)
 export const getImageUrl = (url?: string): string => {
@@ -755,6 +775,411 @@ export const initialShipments: LogisticsShipment[] = [
   }
 ];
 
+export const initialOrders: Order[] = [
+  {
+    id: "ord-881",
+    orderNumber: "HOS-ORD-2026-881",
+    customerName: "Vikramaditya Singhania",
+    customerEmail: "vikramaditya@singhaniaholdings.com",
+    customerPhone: "+91 98201 99882",
+    shippingAddress: "Villa 14, Altamount Grand, Altamount Road, South Mumbai",
+    city: "Mumbai",
+    state: "Maharashtra",
+    pincode: "400026",
+    priority: "Urgent / VVIP",
+    status: "In Production",
+    totalAmount: 185000,
+    paymentStatus: "Paid",
+    invoiceNumber: "HOS-2026-001",
+    orderDate: "2026-03-22",
+    expectedDeliveryDate: "2026-04-05",
+    trackingNumber: "BVC-EXP-9021",
+    notes: "High-priority commission for ancestral sanctum. Museum-grade teak crate required.",
+    items: [
+      {
+        productId: "art-01",
+        productName: "Srinathji Pichwai Art Circular Medallion (24\")",
+        quantity: 1,
+        unitPrice: 185000,
+        totalPrice: 185000,
+        imageUrl: "/images/art_product_01.jpeg",
+        dimensions: "24 x 24 Inches"
+      }
+    ]
+  },
+  {
+    id: "ord-882",
+    orderNumber: "HOS-ORD-2026-882",
+    customerName: "Ananya Birla Design Studio",
+    customerEmail: "curations@ananyadesigns.in",
+    customerPhone: "+91 98450 12398",
+    shippingAddress: "Penthouse 9, UB City Residences, Vittal Mallya Road",
+    city: "Bengaluru",
+    state: "Karnataka",
+    pincode: "560001",
+    priority: "High",
+    status: "Confirmed",
+    totalAmount: 48500,
+    paymentStatus: "Paid",
+    orderDate: "2026-03-24",
+    expectedDeliveryDate: "2026-04-10",
+    trackingNumber: "SEQL-ART-4412",
+    notes: "Client requested gold foil certificate deed to be included inside envelope.",
+    items: [
+      {
+        productId: "art-04",
+        productName: "Golden Tree of Life Handcrafted Art Plate",
+        quantity: 1,
+        unitPrice: 48500,
+        totalPrice: 48500,
+        imageUrl: "/images/art_product_04.jpeg",
+        dimensions: "18 x 18 Inches"
+      }
+    ]
+  },
+  {
+    id: "ord-883",
+    orderNumber: "HOS-ORD-2026-883",
+    customerName: "Dr. K. S. Reddy",
+    customerEmail: "ksreddy.cardio@apolloclinic.org",
+    customerPhone: "+91 98490 55667",
+    shippingAddress: "Plot 45, Road No. 10, Jubilee Hills",
+    city: "Hyderabad",
+    state: "Telangana",
+    pincode: "500033",
+    priority: "Standard",
+    status: "Dispatched",
+    totalAmount: 34200,
+    paymentStatus: "Paid",
+    orderDate: "2026-03-20",
+    expectedDeliveryDate: "2026-04-02",
+    trackingNumber: "BD-ART-7781",
+    notes: "Anniversary gift for parents' residence.",
+    items: [
+      {
+        productId: "art-02",
+        productName: "Sacred Lotus Peacock Pichwai Panel",
+        quantity: 1,
+        unitPrice: 34200,
+        totalPrice: 34200,
+        imageUrl: "/images/art_product_02.jpeg",
+        dimensions: "30 x 40 Inches"
+      }
+    ]
+  },
+  {
+    id: "ord-884",
+    orderNumber: "HOS-ORD-2026-884",
+    customerName: "Meenakshi Sundaram",
+    customerEmail: "meenakshi.sundaram@tcs.com",
+    customerPhone: "+91 98840 88991",
+    shippingAddress: "Flat 4B, Heritage Towers, Poes Garden",
+    city: "Chennai",
+    state: "Tamil Nadu",
+    pincode: "600086",
+    priority: "Normal",
+    status: "Delivered",
+    totalAmount: 22000,
+    paymentStatus: "Paid",
+    orderDate: "2026-03-15",
+    expectedDeliveryDate: "2026-03-25",
+    trackingNumber: "SEQL-ART-1102",
+    notes: "Successfully delivered and inspected by client.",
+    items: [
+      {
+        productId: "art-03",
+        productName: "Hand-Painted Gopi Vrindavan Art Medallion",
+        quantity: 1,
+        unitPrice: 22000,
+        totalPrice: 22000,
+        imageUrl: "/images/art_product_03.jpeg",
+        dimensions: "20 x 20 Inches"
+      }
+    ]
+  },
+  {
+    id: "ord-885",
+    orderNumber: "HOS-ORD-2026-885",
+    customerName: "Rajeshwar Rao",
+    customerEmail: "rajeshwar@heritagevillas.in",
+    customerPhone: "+91 99887 76655",
+    shippingAddress: "Plot 88, Road No. 12, Banjara Hills",
+    city: "Hyderabad",
+    state: "Telangana",
+    pincode: "500034",
+    priority: "Urgent / VVIP",
+    status: "In Production",
+    totalAmount: 52640,
+    paymentStatus: "Paid",
+    invoiceNumber: "HOS-2026-002",
+    orderDate: "2026-03-24",
+    expectedDeliveryDate: "2026-04-08",
+    trackingNumber: "BVC-EXP-9134",
+    notes: "Hand-carry concierge delivery scheduled upon workshop signoff.",
+    items: [
+      {
+        productId: "art-06",
+        productName: "Framed Brass Nandi Relief on Golden Silk Brocade",
+        quantity: 1,
+        unitPrice: 52640,
+        totalPrice: 52640,
+        imageUrl: "/images/art_product_06.jpeg",
+        dimensions: "22 x 22 Inches"
+      }
+    ]
+  }
+];
+
+export const initialVendors: Vendor[] = [
+  {
+    id: "ven-01",
+    vendorCode: "HOS-VEN-01",
+    name: "Nathdwara Pichwai Ustad Guild",
+    category: "Artisan Guild",
+    contactPerson: "Master Ramprasad Sharma",
+    phone: "+91 94141 55667",
+    email: "guild@nathdwarapichwai.org",
+    city: "Nathdwara",
+    state: "Rajasthan",
+    gstin: "08AABCN1234F1Z9",
+    rating: 5.0,
+    leadTimeDays: 14,
+    paymentTerms: "50% Advance, 50% on Guild Signoff",
+    supplies: "Authentic Mewar School Pichwai on Handloom Cotton with Natural Stone Colors",
+    status: "Active",
+    notes: "Hereditary 4th generation master painter recognized by President's Seal."
+  },
+  {
+    id: "ven-02",
+    vendorCode: "HOS-VEN-02",
+    name: "Swarna Bullion & 24K Gold Foils",
+    category: "Bullion & 24K Gold Leaf",
+    contactPerson: "Rameshwar Lal Soni",
+    phone: "+91 98290 33441",
+    email: "swarnabullion.jpr@gmail.com",
+    city: "Jaipur",
+    state: "Rajasthan",
+    gstin: "08AAKCS9988H1Z1",
+    rating: 4.9,
+    leadTimeDays: 3,
+    paymentTerms: "100% Advance against Hallmark Certificate",
+    supplies: "Certified 24 Karat 99.9% Edible Pure Gold Varakh & Atelier Foil Booklets",
+    status: "Active",
+    notes: "All consignments supplied with government-approved purity assay cards."
+  },
+  {
+    id: "ven-03",
+    vendorCode: "HOS-VEN-03",
+    name: "Thanjavur Teak & Rosewood Framing Atelier",
+    category: "Teakwood Framing",
+    contactPerson: "K. Murugan Chettiar",
+    phone: "+91 94432 88990",
+    email: "chettiarframes@gmail.com",
+    city: "Thanjavur",
+    state: "Tamil Nadu",
+    gstin: "33AABTC4455K1Z3",
+    rating: 4.8,
+    leadTimeDays: 7,
+    paymentTerms: "Net 30 Days",
+    supplies: "Hand-carved Reclaimed CP Teakwood Round and Ornate Temple Frames with Anti-Reflective Acrylic",
+    status: "Active",
+    notes: "Seasoned 40-year old reclaimed teak with anti-termite museum warranty."
+  },
+  {
+    id: "ven-04",
+    vendorCode: "HOS-VEN-04",
+    name: "Kishangarh Mineral Pigment Merchants",
+    category: "Natural Minerals & Pigments",
+    contactPerson: "Gopal Krishna Joshi",
+    phone: "+91 98281 77223",
+    email: "joshipigments@artminerals.in",
+    city: "Ajmer",
+    state: "Rajasthan",
+    gstin: "08AAGPJ3322D1Z4",
+    rating: 4.9,
+    leadTimeDays: 5,
+    paymentTerms: "Net 15 Days",
+    supplies: "Raw Lapis Lazuli, Cinnabar (Hinglu), Malachite (Harabhata), and Orpiment (Hartal)",
+    status: "Active",
+    notes: "Purified dry mineral powders ground according to ancient Shilpa Shastra scriptures."
+  },
+  {
+    id: "ven-05",
+    vendorCode: "HOS-VEN-05",
+    name: "BVC Secure Art & Bullion Logistics",
+    category: "Logistics & Secure Transport",
+    contactPerson: "Devendra Kothari",
+    phone: "+91 22 6677 8899",
+    email: "artdesk@bvclogistics.com",
+    city: "Mumbai",
+    state: "Maharashtra",
+    gstin: "27AABCB1122J1Z2",
+    rating: 5.0,
+    leadTimeDays: 2,
+    paymentTerms: "Monthly Corporate Invoicing",
+    supplies: "Armed Escort Art Transit, Climate-Controlled Vehicles, In-Transit Lloyd’s Marine Coverage",
+    status: "Active",
+    notes: "Exclusive high-value logistics partner for national museum and palace transport."
+  },
+  {
+    id: "ven-06",
+    vendorCode: "HOS-VEN-06",
+    name: "Kashi Fine Castings & Brass Guild",
+    category: "Artisan Guild",
+    contactPerson: "Acharya Mahadev Mishra",
+    phone: "+91 94520 12345",
+    email: "kashicraftsguild@varanasi.org",
+    city: "Varanasi",
+    state: "Uttar Pradesh",
+    gstin: "09AAKCK7788M1Z7",
+    rating: 4.9,
+    leadTimeDays: 21,
+    paymentTerms: "30% Token, Balance on Final Dispatch",
+    supplies: "Lost-wax Ashtadhatu & Pure Bell Metal Brass Sculptures & Relief Plates",
+    status: "Active",
+    notes: "Centuries-old lost wax casting technique practiced in the heart of Varanasi."
+  }
+];
+
+export const initialInventoryMovements: InventoryMovement[] = [
+  {
+    id: "mov-1001",
+    movementNumber: "HOS-MOV-1001",
+    type: "IN",
+    itemId: "art-01",
+    itemName: "Srinathji Pichwai Art Circular Medallion (24\")",
+    itemCategory: "Pichwai & Traditional Art",
+    sku: "HOS-PIC-001",
+    quantity: 5,
+    balanceAfter: 7,
+    reason: "Artisan Guild Batch Receipt from Nathdwara",
+    referenceType: "Purchase / Restock",
+    referenceNumber: "PO-2026-042",
+    date: "2026-03-24",
+    loggedBy: "admin@houseofseetah.com",
+    notes: "Passed 10-point authenticity inspection with gold foil density check."
+  },
+  {
+    id: "mov-1002",
+    movementNumber: "HOS-MOV-1002",
+    type: "OUT",
+    itemId: "art-06",
+    itemName: "Framed Brass Nandi Relief on Golden Silk Brocade",
+    itemCategory: "Brassware & Relief Frames",
+    sku: "HOS-BRS-006",
+    quantity: 1,
+    balanceAfter: 2,
+    reason: "Dispatched to Patron Shri Vikramaditya Rao",
+    referenceType: "Order",
+    referenceNumber: "HOS-ORD-2026-881",
+    date: "2026-03-23",
+    loggedBy: "shipping@houseofseetah.com",
+    notes: "Packed in velvet lined wooden crate with BVC tracking."
+  },
+  {
+    id: "mov-1003",
+    movementNumber: "HOS-MOV-1003",
+    type: "IN",
+    itemId: "mat-1",
+    itemName: "24K Gold Leaf Foil Booklets (25 Leaves/Booklet)",
+    itemCategory: "Precious Metals",
+    sku: "MAT-GLD-01",
+    quantity: 50,
+    balanceAfter: 140,
+    reason: "Hallmarked Bullion Consignment Received",
+    referenceType: "Purchase / Restock",
+    referenceNumber: "INV-SWARNA-991",
+    date: "2026-03-22",
+    loggedBy: "vault@houseofseetah.com",
+    notes: "Deposited into Jubilee Hills High-Security Vault #1."
+  },
+  {
+    id: "mov-1004",
+    movementNumber: "HOS-MOV-1004",
+    type: "OUT",
+    itemId: "mat-1",
+    itemName: "24K Gold Leaf Foil Booklets (25 Leaves/Booklet)",
+    itemCategory: "Precious Metals",
+    sku: "MAT-GLD-01",
+    quantity: 20,
+    balanceAfter: 120,
+    reason: "Issued to Master Ramprasad for Shrinathji Medallion Guilding",
+    referenceType: "Workshop Issue",
+    referenceNumber: "WO-HOS-101",
+    date: "2026-03-21",
+    loggedBy: "atelier@houseofseetah.com",
+    notes: "Allocated against Work Order #HOS-WIP-101."
+  },
+  {
+    id: "mov-1005",
+    movementNumber: "HOS-MOV-1005",
+    type: "IN",
+    itemId: "art-02",
+    itemName: "Sacred Lotus Peacock Pichwai Panel (30x40\")",
+    itemCategory: "Pichwai & Traditional Art",
+    sku: "HOS-PIC-002",
+    quantity: 3,
+    balanceAfter: 4,
+    reason: "Restocked from Master Mewar Workshop",
+    referenceType: "Purchase / Restock",
+    referenceNumber: "PO-2026-039",
+    date: "2026-03-19",
+    loggedBy: "admin@houseofseetah.com",
+    notes: "Natural stone pigment curing completed."
+  },
+  {
+    id: "mov-1006",
+    movementNumber: "HOS-MOV-1006",
+    type: "OUT",
+    itemId: "art-02",
+    itemName: "Sacred Lotus Peacock Pichwai Panel (30x40\")",
+    itemCategory: "Pichwai & Traditional Art",
+    sku: "HOS-PIC-002",
+    quantity: 1,
+    balanceAfter: 3,
+    reason: "Dispatched to Dr. K. S. Reddy",
+    referenceType: "Order",
+    referenceNumber: "HOS-ORD-2026-883",
+    date: "2026-03-18",
+    loggedBy: "shipping@houseofseetah.com",
+    notes: "Blue Dart Apex courier AWB #BD-ART-7781."
+  },
+  {
+    id: "mov-1007",
+    movementNumber: "HOS-MOV-1007",
+    type: "OUT",
+    itemId: "art-04",
+    itemName: "Golden Tree of Life Handcrafted Art Plate",
+    itemCategory: "Pichwai & Traditional Art",
+    sku: "HOS-PIC-004",
+    quantity: 1,
+    balanceAfter: 3,
+    reason: "Issued for Jubilee Hills Flagship Showroom Display",
+    referenceType: "Showroom Sample",
+    referenceNumber: "DSP-JUB-09",
+    date: "2026-03-15",
+    loggedBy: "showroom@houseofseetah.com",
+    notes: "Exhibited in Central Gallery Alcove."
+  },
+  {
+    id: "mov-1008",
+    movementNumber: "HOS-MOV-1008",
+    type: "IN",
+    itemId: "art-06",
+    itemName: "Framed Brass Nandi Relief on Golden Silk Brocade",
+    itemCategory: "Brassware & Relief Frames",
+    sku: "HOS-BRS-006",
+    quantity: 3,
+    balanceAfter: 3,
+    reason: "Batch Delivery from Kashi Fine Castings Guild",
+    referenceType: "Purchase / Restock",
+    referenceNumber: "PO-2026-031",
+    date: "2026-03-12",
+    loggedBy: "admin@houseofseetah.com",
+    notes: "Includes Kanjeevaram silk mount and teak frame."
+  }
+];
+
 // LocalStorage Helper
 const getStorageItem = <T>(key: string, defaultVal: T): T => {
   try {
@@ -816,7 +1241,18 @@ export const DataService = {
 
   // Products
   getProducts: async (): Promise<Product[]> => {
-    return getStorageItem<Product[]>('products', initialProducts);
+    const products = getStorageItem<Product[]>('products', initialProducts);
+    return products.map(p => {
+      const calculatedMrp = p.mrp || Math.round((p.price * 1.25) / 100) * 100;
+      const discount = p.discountPercent || Math.max(10, Math.round(((calculatedMrp - p.price) / calculatedMrp) * 100));
+      return {
+        ...p,
+        mrp: calculatedMrp,
+        discountPercent: discount,
+        rating: p.rating || 4.9,
+        reviewCount: p.reviewCount || 28,
+      };
+    });
   },
   getProductById: async (id: string): Promise<Product | undefined> => {
     const products = await DataService.getProducts();
@@ -1126,6 +1562,82 @@ export const DataService = {
       return s;
     });
     setStorageItem('shipments', updated);
+    return updated;
+  },
+
+  // 1. Orders & Prioritization Service
+  getOrders: async (): Promise<Order[]> => {
+    return getStorageItem<Order[]>('orders', initialOrders);
+  },
+  saveOrder: async (order: Order): Promise<Order[]> => {
+    const current = await DataService.getOrders();
+    const idx = current.findIndex(o => o.id === order.id || o.orderNumber === order.orderNumber);
+    let updated: Order[];
+    if (idx >= 0) {
+      updated = [...current];
+      updated[idx] = order;
+    } else {
+      updated = [order, ...current];
+    }
+    setStorageItem('orders', updated);
+    return updated;
+  },
+  updateOrderPriority: async (id: string, priority: OrderPriority): Promise<Order[]> => {
+    const current = await DataService.getOrders();
+    const updated = current.map(o => (o.id === id || o.orderNumber === id) ? { ...o, priority } : o);
+    setStorageItem('orders', updated);
+    return updated;
+  },
+  updateOrderStatus: async (id: string, status: OrderStatus): Promise<Order[]> => {
+    const current = await DataService.getOrders();
+    const updated = current.map(o => (o.id === id || o.orderNumber === id) ? { ...o, status } : o);
+    setStorageItem('orders', updated);
+    return updated;
+  },
+  deleteOrder: async (id: string): Promise<Order[]> => {
+    const current = await DataService.getOrders();
+    const updated = current.filter(o => o.id !== id && o.orderNumber !== id);
+    setStorageItem('orders', updated);
+    return updated;
+  },
+
+  // 2. Vendor Management Service
+  getVendors: async (): Promise<Vendor[]> => {
+    return getStorageItem<Vendor[]>('vendors', initialVendors);
+  },
+  saveVendor: async (vendor: Vendor): Promise<Vendor[]> => {
+    const current = await DataService.getVendors();
+    const idx = current.findIndex(v => v.id === vendor.id || v.vendorCode === vendor.vendorCode);
+    let updated: Vendor[];
+    if (idx >= 0) {
+      updated = [...current];
+      updated[idx] = vendor;
+    } else {
+      updated = [vendor, ...current];
+    }
+    setStorageItem('vendors', updated);
+    return updated;
+  },
+  deleteVendor: async (id: string): Promise<Vendor[]> => {
+    const current = await DataService.getVendors();
+    const updated = current.filter(v => v.id !== id && v.vendorCode !== id);
+    setStorageItem('vendors', updated);
+    return updated;
+  },
+
+  // 3. Inventory Movements (IN & OUT) Service
+  getInventoryMovements: async (): Promise<InventoryMovement[]> => {
+    return getStorageItem<InventoryMovement[]>('inventory_movements', initialInventoryMovements);
+  },
+  recordInventoryMovement: async (mov: Omit<InventoryMovement, 'id' | 'movementNumber'>): Promise<InventoryMovement[]> => {
+    const current = await DataService.getInventoryMovements();
+    const newMovement: InventoryMovement = {
+      ...mov,
+      id: `mov-${Date.now()}`,
+      movementNumber: `HOS-MOV-${1000 + current.length + 1}`
+    };
+    const updated = [newMovement, ...current];
+    setStorageItem('inventory_movements', updated);
     return updated;
   }
 };

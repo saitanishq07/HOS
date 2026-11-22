@@ -45,6 +45,11 @@ export interface Product {
   medium?: string;
   artworkEra?: string;
   badge?: 'NEW' | 'FEATURED' | 'BESTSELLER' | 'IN STOCK' | 'MADE TO ORDER';
+  mrp?: number;
+  discountPercent?: number;
+  rating?: number;
+  reviewCount?: number;
+  spaceCategory?: 'Pooja Sanctum' | 'Living Room' | 'Fine Dining' | 'Foyer & Entrance';
 }
 
 export interface Category {
@@ -299,6 +304,92 @@ export interface LogisticsShipment {
   estimatedDelivery: string;
   actualDeliveryDate?: string;
   deliveryOtpVerified?: boolean;
+  notes?: string;
+}
+
+// 6 Core Pillars Management Types
+export type OrderPriority = 'Urgent / VVIP' | 'High' | 'Standard' | 'Normal';
+
+export type OrderStatus = 'Pending' | 'Confirmed' | 'In Production' | 'Dispatched' | 'Delivered' | 'Cancelled';
+
+export interface OrderItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  imageUrl?: string;
+  dimensions?: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  customerId?: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  city: string;
+  state?: string;
+  pincode?: string;
+  items: OrderItem[];
+  totalAmount: number;
+  paymentStatus: 'Paid' | 'Pending' | 'COD' | 'Partial';
+  priority: OrderPriority;
+  status: OrderStatus;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  orderDate: string;
+  expectedDeliveryDate?: string;
+  trackingNumber?: string;
+  notes?: string;
+}
+
+export type VendorCategory =
+  | 'Artisan Guild'
+  | 'Bullion & 24K Gold Leaf'
+  | 'Natural Minerals & Pigments'
+  | 'Teakwood Framing'
+  | 'Logistics & Secure Transport'
+  | 'Packaging & Preservation';
+
+export interface Vendor {
+  id: string;
+  vendorCode: string;
+  name: string;
+  category: VendorCategory;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  city: string;
+  state: string;
+  gstin?: string;
+  rating: number; // e.g. 4.9
+  leadTimeDays: number;
+  paymentTerms: string;
+  supplies: string;
+  status: 'Active' | 'Under Review' | 'Inactive';
+  notes?: string;
+}
+
+export type MovementType = 'IN' | 'OUT';
+
+export interface InventoryMovement {
+  id: string;
+  movementNumber: string;
+  type: MovementType;
+  itemId: string;
+  itemName: string;
+  itemCategory?: string;
+  sku?: string;
+  quantity: number;
+  balanceAfter: number;
+  reason: string;
+  referenceType?: 'Order' | 'Purchase / Restock' | 'Showroom Sample' | 'Workshop Issue' | 'Damaged / Adjustment';
+  referenceNumber?: string;
+  date: string;
+  loggedBy: string;
   notes?: string;
 }
 

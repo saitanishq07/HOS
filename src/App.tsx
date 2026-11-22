@@ -26,12 +26,15 @@ import { AdminLayout } from './components/admin/AdminLayout';
 import { Dashboard } from './pages/admin/Dashboard';
 import { EnquiriesManager } from './pages/admin/EnquiriesManager';
 import { ProductsManager } from './pages/admin/ProductsManager';
+import { OrdersManager } from './pages/admin/OrdersManager';
+import { VendorsManager } from './pages/admin/VendorsManager';
 import { InvoicesList } from './pages/admin/InvoicesList';
 import { InvoiceBuilder } from './pages/admin/InvoiceBuilder';
+import { InventoryHistory } from './pages/admin/InventoryHistory';
+import { ContentManager } from './pages/admin/ContentManager';
 import { CustomersManager } from './pages/admin/CustomersManager';
 import { PaymentsManager } from './pages/admin/PaymentsManager';
 import { ReportsManager } from './pages/admin/ReportsManager';
-import { ContentManager } from './pages/admin/ContentManager';
 import { SettingsManager } from './pages/admin/SettingsManager';
 import { ERPManager } from './pages/admin/ERPManager';
 
@@ -91,7 +94,7 @@ export const App: React.FC = () => {
             {/* Admin Login Route */}
             <Route path="/admin/login" element={<Login />} />
 
-            {/* Private Billing & Admin System Routes */}
+            {/* Private Billing & Admin System Routes - 6 Core Pillars */}
             <Route
               path="/admin"
               element={
@@ -100,18 +103,23 @@ export const App: React.FC = () => {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<Dashboard />} />
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="erp" element={<ERPManager />} />
-              <Route path="operations" element={<ERPManager />} />
-              <Route path="enquiries" element={<EnquiriesManager />} />
+              <Route index element={<Navigate to="/admin/products" replace />} />
               <Route path="products" element={<ProductsManager />} />
+              <Route path="orders" element={<OrdersManager />} />
+              <Route path="vendors" element={<VendorsManager />} />
               <Route path="invoices" element={<InvoicesList />} />
               <Route path="invoices/new" element={<InvoiceBuilder />} />
+              <Route path="inventory" element={<InventoryHistory />} />
+              <Route path="content" element={<ContentManager />} />
+
+              {/* Backward compatibility aliases */}
+              <Route path="dashboard" element={<Navigate to="/admin/products" replace />} />
+              <Route path="erp" element={<Navigate to="/admin/inventory" replace />} />
+              <Route path="operations" element={<Navigate to="/admin/orders" replace />} />
+              <Route path="enquiries" element={<EnquiriesManager />} />
               <Route path="customers" element={<CustomersManager />} />
               <Route path="payments" element={<PaymentsManager />} />
               <Route path="reports" element={<ReportsManager />} />
-              <Route path="content" element={<ContentManager />} />
               <Route path="settings" element={<SettingsManager />} />
             </Route>
 

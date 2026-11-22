@@ -4,24 +4,20 @@ import { useAuth } from '../../context/AuthContext';
 import { dbService, getImageUrl } from '../../services/db';
 import { Enquiry } from '../../types';
 import {
-  LayoutDashboard,
-  MessageSquare,
   Package,
+  ShoppingBag,
+  Briefcase,
   FileText,
-  Users,
-  CreditCard,
-  BarChart3,
+  ArrowLeftRight,
   Sliders,
-  Settings,
   LogOut,
   Globe,
   Menu,
   X,
   PlusCircle,
-  Bell,
   Sparkles,
   ChevronRight,
-  Hammer
+  AlertCircle
 } from 'lucide-react';
 
 export const AdminLayout: React.FC = () => {
@@ -29,20 +25,16 @@ export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [newEnquiryCount, setNewEnquiryCount] = useState(0);
-  const [activeWipCount, setActiveWipCount] = useState(0);
+  const [urgentOrderCount, setUrgentOrderCount] = useState(0);
+  const [totalOrderCount, setTotalOrderCount] = useState(0);
 
   useEffect(() => {
     const fetchCounters = async () => {
       try {
-        const [enquiries, workOrders] = await Promise.all([
-          dbService.getEnquiries(),
-          dbService.getWorkOrders()
-        ]);
-        const pending = enquiries.filter(e => e.status === 'New').length;
-        const wip = workOrders.filter(w => w.status === 'Active').length;
-        setNewEnquiryCount(pending);
-        setActiveWipCount(wip);
+        const orders = await dbService.getOrders();
+        const urgent = orders.filter(o => o.priority === 'Urgent / VVIP' || o.priority === 'High').length;
+        setUrgentOrderCount(urgent);
+        setTotalOrderCount(orders.length);
       } catch (error) {
         console.error('Error fetching admin counters:', error);
       }
@@ -55,18 +47,46 @@ export const AdminLayout: React.FC = () => {
     navigate('/admin/login');
   };
 
+  // Strictly the 6 Core Operational Pillars
   const navItems = [
-    { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Atelier ERP & Ops', path: '/admin/erp', icon: Hammer, badge: activeWipCount },
-    { label: 'Enquiries (CRM)', path: '/admin/enquiries', icon: MessageSquare, badge: newEnquiryCount },
-    { label: 'Product Catalog', path: '/admin/products', icon: Package },
-    { label: 'Invoices', path: '/admin/invoices', icon: FileText },
-    { label: 'Create Invoice', path: '/admin/invoices/new', icon: PlusCircle },
-    { label: 'Customers', path: '/admin/customers', icon: Users },
-    { label: 'Payments', path: '/admin/payments', icon: CreditCard },
-    { label: 'Reports & GST', path: '/admin/reports', icon: BarChart3 },
-    { label: 'Website Content', path: '/admin/content', icon: Sliders },
-    { label: 'Settings', path: '/admin/settings', icon: Settings },
+    {
+      label: 'Products & Categories',
+      path: '/admin/products',
+      icon: Package,
+      pastelColor: 'indigo'
+    },
+    {
+      label: 'Order Management',
+      path: '/admin/orders',
+      icon: ShoppingBag,
+      badge: urgentOrderCount > 0 ? `${urgentOrderCount} Priority` : `${totalOrderCount}`,
+      badgeUrgent: urgentOrderCount > 0,
+      pastelColor: 'rose'
+    },
+    {
+      label: 'Vendor Management',
+      path: '/admin/vendors',
+      icon: Briefcase,
+      pastelColor: 'amber'
+    },
+    {
+      label: 'Invoice Generator',
+      path: '/admin/invoices',
+      icon: FileText,
+      pastelColor: 'emerald'
+    },
+    {
+      label: 'Inventory History (In & Out)',
+      path: '/admin/inventory',
+      icon: ArrowLeftRight,
+      pastelColor: 'sky'
+    },
+    {
+      label: 'Website Content Setting',
+      path: '/admin/content',
+      icon: Sliders,
+      pastelColor: 'purple'
+    },
   ];
 
   return (
@@ -75,41 +95,44 @@ export const AdminLayout: React.FC = () => {
       <aside className="hidden lg:flex flex-col w-72 bg-white border-r border-slate-200/80 text-slate-800 shrink-0 shadow-[2px_0_12px_rgba(0,0,0,0.02)] z-20">
         {/* Brand Header */}
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-          <Link to="/admin/dashboard" className="flex items-center space-x-3">
-            <img src={getImageUrl('/logo.png')} alt="House of Seetah" className="h-11 w-auto object-contain" />
+          <Link to="/admin/products" className="flex items-center space-x-3">
+            <img src={getImageUrl('/logo.png')} alt="House of Seetah" className="h-10 w-auto object-contain" />
             <div>
-              <h1 className="font-serif text-lg font-bold tracking-wide text-slate-900">HOUSE OF SEETAH</h1>
+              <h1 className="font-serif text-base font-bold tracking-wide text-slate-900">HOUSE OF SEETAH</h1>
               <span className="inline-block px-1.5 py-0.5 rounded text-[9px] bg-amber-50 text-amber-800 border border-amber-200/60 font-semibold tracking-wider uppercase">
-                Atelier ERP & Console
+                Artisan Admin Suite
               </span>
             </div>
           </Link>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto custom-scrollbar">
+        {/* Navigation - Strictly 6 Pillars */}
+        <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto custom-scrollbar">
+          <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Core Operations
+          </div>
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname.startsWith(item.path);
             return (
               <Link
                 key={item.path}
                 to={item.path}
                 className={`group flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all duration-150 text-xs font-medium ${
                   isActive
-                    ? 'bg-indigo-50/90 text-indigo-900 border border-indigo-200/70 font-semibold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                    ? 'bg-indigo-50/90 text-indigo-950 border border-indigo-200/80 font-semibold shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center space-x-3">
                   <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'}`} />
                   <span>{item.label}</span>
                 </div>
-                {item.badge !== undefined && item.badge > 0 && (
-                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
-                    item.label.includes('ERP')
-                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                      : 'bg-rose-100 text-rose-800 border border-rose-200'
+                {item.badge && (
+                  <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${
+                    item.badgeUrgent
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
                   }`}>
                     {item.badge}
                   </span>
@@ -129,7 +152,7 @@ export const AdminLayout: React.FC = () => {
           >
             <div className="flex items-center space-x-2">
               <Globe className="w-4 h-4 text-amber-600" />
-              <span className="font-medium">View Live Atelier</span>
+              <span className="font-medium">View Live Storefront</span>
             </div>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
           </Link>
@@ -158,7 +181,7 @@ export const AdminLayout: React.FC = () => {
       {/* Main Content Container */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA] text-slate-800">
         {/* Top Header */}
-        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-6 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-6 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex items-center space-x-4">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -168,20 +191,20 @@ export const AdminLayout: React.FC = () => {
             </button>
 
             <div className="hidden sm:flex items-center space-x-2 text-xs">
-              <span className="px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200/70 font-medium flex items-center gap-1.5 text-[11px]">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" /> House of Seetah Commercial Core v2.4
+              <span className="px-3 py-1 rounded-full bg-indigo-50/80 text-indigo-900 border border-indigo-200/60 font-medium flex items-center gap-1.5 text-[11px]">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" /> House of Seetah Admin Portal
               </span>
             </div>
           </div>
 
           <div className="flex items-center space-x-3">
-            {newEnquiryCount > 0 && (
+            {urgentOrderCount > 0 && (
               <Link
-                to="/admin/enquiries"
-                className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-800 text-xs font-medium hover:bg-orange-100/80 transition-colors"
+                to="/admin/orders"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium hover:bg-rose-100 transition-colors"
               >
-                <Bell className="w-4 h-4 text-orange-600 animate-bounce" />
-                <span>{newEnquiryCount} New Art {newEnquiryCount === 1 ? 'Enquiry' : 'Enquiries'}</span>
+                <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                <span>{urgentOrderCount} Urgent / High Priority Orders</span>
               </Link>
             )}
 
@@ -189,10 +212,10 @@ export const AdminLayout: React.FC = () => {
 
             <Link
               to="/admin/invoices/new"
-              className="px-4 py-2 rounded-xl bg-[#0442A5] hover:bg-[#033585] text-white text-xs font-semibold shadow-xs flex items-center space-x-2 transition-all transform hover:scale-[1.01]"
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center space-x-2 transition-all transform hover:scale-[1.01]"
             >
               <PlusCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">New Tax Invoice</span>
+              <span className="hidden sm:inline">Generate Invoice</span>
             </Link>
           </div>
         </header>
@@ -207,7 +230,7 @@ export const AdminLayout: React.FC = () => {
                     <img src={getImageUrl('/logo.png')} alt="Logo" className="w-8 h-8 object-contain" />
                     <div>
                       <span className="font-serif font-bold text-base text-slate-900">House of Seetah</span>
-                      <p className="text-[9px] text-amber-700 uppercase font-semibold">Atelier Admin</p>
+                      <p className="text-[9px] text-amber-700 uppercase font-semibold">Admin Suite</p>
                     </div>
                   </div>
                   <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 text-slate-400 hover:text-slate-900">
@@ -218,7 +241,7 @@ export const AdminLayout: React.FC = () => {
                 <nav className="space-y-1">
                   {navItems.map((item) => {
                     const Icon = item.icon;
-                    const isActive = location.pathname === item.path;
+                    const isActive = location.pathname.startsWith(item.path);
                     return (
                       <Link
                         key={item.path}
@@ -227,15 +250,17 @@ export const AdminLayout: React.FC = () => {
                         className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium ${
                           isActive
                             ? 'bg-indigo-50 text-indigo-900 border border-indigo-200 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                         }`}
                       >
                         <div className="flex items-center space-x-3">
                           <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
                           <span>{item.label}</span>
                         </div>
-                        {item.badge !== undefined && item.badge > 0 && (
-                          <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                        {item.badge && (
+                          <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${
+                            item.badgeUrgent ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}>
                             {item.badge}
                           </span>
                         )}
@@ -252,7 +277,7 @@ export const AdminLayout: React.FC = () => {
                   className="flex items-center justify-center space-x-2 w-full py-2.5 rounded-xl bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200 transition"
                 >
                   <Globe className="w-4 h-4 text-amber-600" />
-                  <span>View Public Atelier</span>
+                  <span>View Public Store</span>
                 </Link>
                 <button
                   onClick={handleLogout}
