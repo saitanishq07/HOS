@@ -5,6 +5,62 @@ import { Product, Customer, Invoice, InvoiceItem } from '../../types';
 import { InvoiceViewModal } from './InvoiceViewModal';
 import { FileText, Plus, Trash2, Save, ArrowLeft, UserPlus, Sparkles, Building2, Calculator, Eye, X, Users } from 'lucide-react';
 
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+const formatINR = (n: number) =>
+  n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+
+const calculateLineItem = (
+  item: Partial<InvoiceItem>,
+  supplyPlace: string
+): Partial<InvoiceItem> => {
+  const qty = Math.max(0, Number(item.quantity) || 0);
+  const price = Math.max(0, Number(item.unitPrice) || 0);
+  const discPercent = Math.min(100, Math.max(0, Number(item.discountPercent) || 0));
+  const taxRate =
+    item.taxRate !== undefined && item.taxRate !== null && !Number.isNaN(Number(item.taxRate))
+      ? Math.max(0, Number(item.taxRate))
+      : 12;
+
+  const gross = qty * price;
+  const taxable = round2(gross * (1 - discPercent / 100));
+  const isInterstate = !supplyPlace.includes('Telangana') && !supplyPlace.startsWith('36');
+
+  let cgstRate = 0, cgstAmount = 0, sgstRate = 0, sgstAmount = 0, igstRate = 0, igstAmount = 0;
+
+  if (isInterstate) {
+    igstRate = taxRate;
+    igstAmount = round2(taxable * (taxRate / 100));
+  } else {
+    cgstRate = round2(taxRate / 2);
+    sgstRate = round2(taxRate / 2);
+    cgstAmount = round2(taxable * (cgstRate / 100));
+    sgstAmount = round2(taxable * (sgstRate / 100));
+  }
+
+  const totalAmount = round2(taxable + cgstAmount + sgstAmount + igstAmount);
+
+  return {
+    ...item,
+    quantity: qty,
+    unitPrice: price,
+    discountPercent: discPercent,
+    taxRate,
+    gstPercent: taxRate,
+    subtotal: round2(gross),
+    taxableAmount: taxable,
+    gstAmount: round2(cgstAmount + sgstAmount + igstAmount),
+    cgstRate,
+    cgstAmount,
+    sgstRate,
+    sgstAmount,
+    igstRate,
+    igstAmount,
+    totalAmount,
+    total: totalAmount,
+  };
+};
+
 export const InvoiceBuilder: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -46,7 +102,26 @@ export const InvoiceBuilder: React.FC = () => {
   
   // Line Items
   const [items, setItems] = useState<Partial<InvoiceItem>[]>([
-    { productId: '', productTitle: '', hsnCode: '9701', quantity: 1, unitPrice: 0, taxRate: 12, taxableAmount: 0, cgstRate: 6, cgstAmount: 0, sgstRate: 6, sgstAmount: 0, igstRate: 0, igstAmount: 0, totalAmount: 0 }
+    {
+      productId: '',
+      productCode: '',
+      productTitle: '',
+      hsnCode: '9701',
+      unit: 'Pcs',
+      quantity: 1,
+      unitPrice: 0,
+      discountPercent: 0,
+      taxRate: 12,
+      gstPercent: 12,
+      taxableAmount: 0,
+      cgstRate: 6,
+      cgstAmount: 0,
+      sgstRate: 6,
+      sgstAmount: 0,
+      igstRate: 0,
+      igstAmount: 0,
+      totalAmount: 0
+    }
   ]);
 
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -82,29 +157,21 @@ export const InvoiceBuilder: React.FC = () => {
               .join(', ')
           );
           if (matchedOrder.items?.length) {
-            const mappedItems: Partial<InvoiceItem>[] = matchedOrder.items.map(it => {
-              const qty = it.quantity || 1;
-              const price = it.unitPrice || 0;
-              const taxable = qty * price;
-              const cgstAmount = Math.round(taxable * 0.06);
-              const sgstAmount = Math.round(taxable * 0.06);
-              return {
-                productId: it.productId,
-                productTitle: it.productName,
-                hsnCode: '9701',
-                quantity: qty,
-                unitPrice: price,
-                taxRate: 12,
-                taxableAmount: taxable,
-                cgstRate: 6,
-                cgstAmount,
-                sgstRate: 6,
-                sgstAmount,
-                igstRate: 0,
-                igstAmount: 0,
-                totalAmount: taxable + cgstAmount + sgstAmount
-              };
-            });
+            const mappedItems: Partial<InvoiceItem>[] = matchedOrder.items.map(it =>
+              calculateLineItem(
+                {
+                  productId: it.productId,
+                  productTitle: it.productName,
+                  hsnCode: '9701',
+                  unit: 'Pcs',
+                  quantity: it.quantity || 1,
+                  unitPrice: it.unitPrice || 0,
+                  discountPercent: 0,
+                  taxRate: 12,
+                },
+                placeOfSupply
+              )
+            );
             setItems(mappedItems);
           }
           if (matchedOrder.paymentStatus === 'Paid') {
@@ -121,36 +188,7 @@ export const InvoiceBuilder: React.FC = () => {
 
   const handlePlaceOfSupplyChange = (newPlace: string) => {
     setPlaceOfSupply(newPlace);
-    const isInterstate = !newPlace.includes('Telangana') && !newPlace.startsWith('36');
-    setItems(prevItems => prevItems.map(item => {
-      const qty = Number(item.quantity) || 1;
-      const price = Number(item.unitPrice) || 0;
-      const taxable = qty * price;
-      const taxRate = Number(item.taxRate) || 12;
-
-      let cgstRate = 0, cgstAmount = 0, sgstRate = 0, sgstAmount = 0, igstRate = 0, igstAmount = 0;
-      if (isInterstate) {
-        igstRate = taxRate;
-        igstAmount = Math.round(taxable * (taxRate / 100));
-      } else {
-        cgstRate = taxRate / 2;
-        cgstAmount = Math.round(taxable * (cgstRate / 100));
-        sgstRate = taxRate / 2;
-        sgstAmount = Math.round(taxable * (sgstRate / 100));
-      }
-
-      return {
-        ...item,
-        taxableAmount: taxable,
-        cgstRate,
-        cgstAmount,
-        sgstRate,
-        sgstAmount,
-        igstRate,
-        igstAmount,
-        totalAmount: taxable + cgstAmount + sgstAmount + igstAmount
-      };
-    }));
+    setItems(prevItems => prevItems.map(item => calculateLineItem(item, newPlace)));
   };
 
   const handleCustomerSelect = (id: string) => {
@@ -221,85 +259,57 @@ export const InvoiceBuilder: React.FC = () => {
     if (!prod) return;
 
     const newItems = [...items];
-    const isInterstate = !placeOfSupply.includes('Telangana') && !placeOfSupply.startsWith('36');
-    const taxRate = 12; // 12% standard GST on handicrafts & paintings
-    const qty = newItems[index].quantity || 1;
-    const price = prod.price;
-    const taxable = price * qty;
-
-    let cgstRate = 0, cgstAmount = 0, sgstRate = 0, sgstAmount = 0, igstRate = 0, igstAmount = 0;
-
-    if (isInterstate) {
-      igstRate = taxRate;
-      igstAmount = Math.round(taxable * (taxRate / 100));
-    } else {
-      cgstRate = taxRate / 2;
-      cgstAmount = Math.round(taxable * (cgstRate / 100));
-      sgstRate = taxRate / 2;
-      sgstAmount = Math.round(taxable * (sgstRate / 100));
-    }
-
-    const total = taxable + cgstAmount + sgstAmount + igstAmount;
-
-    newItems[index] = {
-      ...newItems[index],
-      productId: prod.id,
-      productTitle: prod.title,
-      hsnCode: prod.hsnCode || '9701',
-      unitPrice: price,
-      taxableAmount: taxable,
-      taxRate,
-      cgstRate,
-      cgstAmount,
-      sgstRate,
-      sgstAmount,
-      igstRate,
-      igstAmount,
-      totalAmount: total
-    };
+    newItems[index] = calculateLineItem(
+      {
+        ...newItems[index],
+        productId: prod.id,
+        productCode: prod.productCode || prod.id,
+        productTitle: prod.title || prod.productName || '',
+        hsnCode: prod.hsnCode || '9701',
+        unit: newItems[index].unit || 'Pcs',
+        unitPrice: prod.price,
+        discountPercent: newItems[index].discountPercent || 0,
+        taxRate: newItems[index].taxRate !== undefined ? newItems[index].taxRate : 12,
+      },
+      placeOfSupply
+    );
 
     setItems(newItems);
   };
 
   const updateItem = (index: number, field: keyof InvoiceItem, value: any) => {
     const newItems = [...items];
-    const item = { ...newItems[index], [field]: value };
-
-    const qty = Number(item.quantity) || 1;
-    const price = Number(item.unitPrice) || 0;
-    const taxable = qty * price;
-    const isInterstate = !placeOfSupply.includes('Telangana') && !placeOfSupply.startsWith('36');
-    const taxRate = Number(item.taxRate) || 12;
-
-    let cgstRate = 0, cgstAmount = 0, sgstRate = 0, sgstAmount = 0, igstRate = 0, igstAmount = 0;
-
-    if (isInterstate) {
-      igstRate = taxRate;
-      igstAmount = Math.round(taxable * (taxRate / 100));
-    } else {
-      cgstRate = taxRate / 2;
-      cgstAmount = Math.round(taxable * (cgstRate / 100));
-      sgstRate = taxRate / 2;
-      sgstAmount = Math.round(taxable * (sgstRate / 100));
+    const updatedRaw = { ...newItems[index], [field]: value };
+    if (field === 'taxRate') {
+      updatedRaw.gstPercent = Number(value);
     }
-
-    item.taxableAmount = taxable;
-    item.cgstRate = cgstRate;
-    item.cgstAmount = cgstAmount;
-    item.sgstRate = sgstRate;
-    item.sgstAmount = sgstAmount;
-    item.igstRate = igstRate;
-    item.igstAmount = igstAmount;
-    item.totalAmount = taxable + cgstAmount + sgstAmount + igstAmount;
-
-    newItems[index] = item;
+    newItems[index] = calculateLineItem(updatedRaw, placeOfSupply);
     setItems(newItems);
   };
 
   const addItemRow = () => {
     setItems([
       ...items,
-      { productId: '', productTitle: '', hsnCode: '9701', quantity: 1, unitPrice: 0, taxRate: 12, taxableAmount: 0, cgstRate: 6, cgstAmount: 0, sgstRate: 6, sgstAmount: 0, igstRate: 0, igstAmount: 0, totalAmount: 0 }
+      {
+        productId: '',
+        productCode: '',
+        productTitle: '',
+        hsnCode: '9701',
+        unit: 'Pcs',
+        quantity: 1,
+        unitPrice: 0,
+        discountPercent: 0,
+        taxRate: 12,
+        gstPercent: 12,
+        taxableAmount: 0,
+        cgstRate: 6,
+        cgstAmount: 0,
+        sgstRate: 6,
+        sgstAmount: 0,
+        igstRate: 0,
+        igstAmount: 0,
+        totalAmount: 0
+      }
     ]);
   };
 
@@ -309,24 +319,31 @@ export const InvoiceBuilder: React.FC = () => {
   };
 
   // Calculations
-  const subtotal = items.reduce((sum, item) => sum + (item.taxableAmount || 0), 0);
-  const totalCgst = items.reduce((sum, item) => sum + (item.cgstAmount || 0), 0);
-  const totalSgst = items.reduce((sum, item) => sum + (item.sgstAmount || 0), 0);
-  const totalIgst = items.reduce((sum, item) => sum + (item.igstAmount || 0), 0);
-  const totalTax = totalCgst + totalSgst + totalIgst;
-  const rawGrandTotal = subtotal + totalTax - discountAmount;
+  const subtotal = round2(items.reduce((sum, item) => sum + (item.taxableAmount || 0), 0));
+  const totalCgst = round2(items.reduce((sum, item) => sum + (item.cgstAmount || 0), 0));
+  const totalSgst = round2(items.reduce((sum, item) => sum + (item.sgstAmount || 0), 0));
+  const totalIgst = round2(items.reduce((sum, item) => sum + (item.igstAmount || 0), 0));
+  const totalTax = round2(totalCgst + totalSgst + totalIgst);
+  const rawGrandTotal = round2(subtotal + totalTax - discountAmount);
   const grandTotal = Math.max(0, rawGrandTotal);
-  const balanceDue = Math.max(0, grandTotal - amountPaid);
+  const balanceDue = Math.max(0, round2(grandTotal - amountPaid));
 
   const buildDraftInvoiceObject = (): Invoice => {
     const formattedItems: InvoiceItem[] = items.map(item => ({
       productId: item.productId || 'custom',
+      productCode: item.productCode?.trim() || '',
       productTitle: item.productTitle?.trim() || 'Custom Heritage Handicraft Artwork',
+      productName: item.productTitle?.trim() || 'Custom Heritage Handicraft Artwork',
       hsnCode: item.hsnCode || '9701',
+      unit: item.unit || 'Pcs',
       quantity: Number(item.quantity) || 1,
       unitPrice: Number(item.unitPrice) || 0,
+      discountPercent: Number(item.discountPercent) || 0,
+      subtotal: Number(item.subtotal) || 0,
       taxableAmount: Number(item.taxableAmount) || 0,
-      taxRate: Number(item.taxRate) || 12,
+      taxRate: item.taxRate !== undefined ? Number(item.taxRate) : 12,
+      gstPercent: item.taxRate !== undefined ? Number(item.taxRate) : 12,
+      gstAmount: Number(item.gstAmount) || 0,
       cgstRate: Number(item.cgstRate) || 0,
       cgstAmount: Number(item.cgstAmount) || 0,
       sgstRate: Number(item.sgstRate) || 0,
@@ -334,6 +351,7 @@ export const InvoiceBuilder: React.FC = () => {
       igstRate: Number(item.igstRate) || 0,
       igstAmount: Number(item.igstAmount) || 0,
       totalAmount: Number(item.totalAmount) || 0,
+      total: Number(item.totalAmount) || 0,
     }));
 
     const status = balanceDue === 0 ? 'PAID' : amountPaid > 0 ? 'PARTIAL' : 'ISSUED';
@@ -674,13 +692,13 @@ export const InvoiceBuilder: React.FC = () => {
 
         <div className="space-y-4">
           {items.map((item, index) => (
-            <div key={index} className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-              <div className="md:col-span-4">
-                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Product / Custom Artwork</label>
+            <div key={index} className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div className="md:col-span-3">
+                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Product Description &amp; Code</label>
                 <select
                   value={item.productId || ''}
                   onChange={(e) => handleProductSelect(index, e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 mb-1 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 mb-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 >
                   <option value="">-- Choose From Catalog --</option>
                   {products.map(p => (
@@ -689,59 +707,118 @@ export const InvoiceBuilder: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <input
-                  type="text"
-                  placeholder="Or enter title"
-                  value={item.productTitle || ''}
-                  onChange={(e) => updateItem(index, 'productTitle', e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                />
+                <div className="grid grid-cols-3 gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="Product title"
+                    value={item.productTitle || ''}
+                    onChange={(e) => updateItem(index, 'productTitle', e.target.value)}
+                    className="col-span-2 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Code"
+                    value={item.productCode || ''}
+                    onChange={(e) => updateItem(index, 'productCode', e.target.value)}
+                    className="col-span-1 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-mono text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    title="Artifact / Item Code (e.g. HOS-ART-006)"
+                  />
+                </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[10px] text-slate-600 font-semibold mb-1">HSN/SAC Code</label>
+                <label className="block text-[10px] text-slate-600 font-semibold mb-1">HSN/SAC</label>
                 <input
                   type="text"
                   value={item.hsnCode || '9701'}
                   onChange={(e) => updateItem(index, 'hsnCode', e.target.value)}
-                  className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                />
-              </div>
-
-              <div className="md:col-span-1">
-                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Qty</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={item.quantity || 1}
-                  onChange={(e) => updateItem(index, 'quantity', Number(e.target.value))}
-                  className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Unit Rate (₹)</label>
+                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Qty &amp; Unit</label>
+                <div className="flex gap-1">
+                  <input
+                    type="number"
+                    min="1"
+                    value={item.quantity ?? 1}
+                    onChange={(e) => updateItem(index, 'quantity', Number(e.target.value))}
+                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                  <select
+                    value={item.unit || 'Pcs'}
+                    onChange={(e) => updateItem(index, 'unit', e.target.value)}
+                    className="px-1.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  >
+                    <option value="Pcs">Pcs</option>
+                    <option value="Set">Set</option>
+                    <option value="Nos">Nos</option>
+                    <option value="Pair">Pair</option>
+                    <option value="Box">Box</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="md:col-span-1">
+                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Unit Price (₹)</label>
                 <input
                   type="number"
-                  value={item.unitPrice || 0}
+                  min="0"
+                  step="any"
+                  value={item.unitPrice ?? 0}
                   onChange={(e) => updateItem(index, 'unitPrice', Number(e.target.value))}
                   className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
 
-              <div className="md:col-span-2 text-right">
-                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Total (Incl. Tax)</label>
-                <p className="text-sm font-bold text-slate-900 py-1">₹{(item.totalAmount || 0).toLocaleString('en-IN')}</p>
-                <p className="text-[10px] text-slate-500">
-                  {item.igstAmount ? `IGST: ₹${item.igstAmount}` : `CGST+SGST: ₹${(item.cgstAmount || 0) * 2}`}
-                </p>
+              <div className="md:col-span-1">
+                <label className="block text-[10px] text-slate-600 font-semibold mb-1">Disc %</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  value={item.discountPercent ?? 0}
+                  onChange={(e) => updateItem(index, 'discountPercent', Number(e.target.value))}
+                  className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
               </div>
 
-              <div className="md:col-span-1 text-right">
+              <div className="md:col-span-1">
+                <label className="block text-[10px] text-slate-600 font-semibold mb-1">GST %</label>
+                <select
+                  value={item.taxRate ?? 12}
+                  onChange={(e) => updateItem(index, 'taxRate', Number(e.target.value))}
+                  className="w-full px-1.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                >
+                  <option value={0}>0%</option>
+                  <option value={3}>3%</option>
+                  <option value={5}>5%</option>
+                  <option value={12}>12%</option>
+                  <option value={18}>18%</option>
+                  <option value={28}>28%</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between gap-2">
+                <div className="text-right flex-1">
+                  <label className="block text-[10px] text-slate-600 font-semibold mb-1">Amount (₹)</label>
+                  <p className="text-sm font-bold text-slate-900">
+                    ₹{formatINR(item.totalAmount || 0)}
+                  </p>
+                  <p className="text-[10px] text-slate-500">
+                    {item.igstAmount
+                      ? `IGST ${item.igstRate}%: ₹${formatINR(item.igstAmount)}`
+                      : `CGST+SGST ${item.taxRate ?? 12}%: ₹${formatINR((item.cgstAmount || 0) + (item.sgstAmount || 0))}`}
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => removeItemRow(index)}
-                  className="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                  className="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors shrink-0"
+                  title="Remove item row"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -767,11 +844,11 @@ export const InvoiceBuilder: React.FC = () => {
           <h3 className="font-serif text-lg font-bold text-slate-900 mb-4">Invoice Calculation Summary</h3>
           <div className="flex justify-between text-slate-500">
             <span>Taxable Subtotal:</span>
-            <span className="font-semibold text-slate-900">₹{subtotal.toLocaleString('en-IN')}</span>
+            <span className="font-semibold text-slate-900">₹{formatINR(subtotal)}</span>
           </div>
           <div className="flex justify-between text-slate-500">
             <span>Calculated GST Tax Split:</span>
-            <span className="font-semibold text-slate-900">₹{totalTax.toLocaleString('en-IN')}</span>
+            <span className="font-semibold text-slate-900">₹{formatINR(totalTax)}</span>
           </div>
 
           <div className="flex justify-between items-center pt-2">
@@ -786,7 +863,7 @@ export const InvoiceBuilder: React.FC = () => {
 
           <div className="flex justify-between text-base font-bold text-slate-900 border-t border-slate-100 pt-3">
             <span>Grand Invoice Total:</span>
-            <span className="text-[#0442A5] font-serif text-lg">₹{grandTotal.toLocaleString('en-IN')}</span>
+            <span className="text-[#0442A5] font-serif text-lg">₹{formatINR(grandTotal)}</span>
           </div>
 
           <div className="flex justify-between items-center pt-2">

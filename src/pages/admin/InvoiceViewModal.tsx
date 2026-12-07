@@ -11,6 +11,9 @@ interface Props {
   onSave?: () => void;
 }
 
+const formatINR = (n: number) =>
+  n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+
 export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh, isPreview = false, onSave }) => {
   const [paymentAmount, setPaymentAmount] = useState<number>(invoice.balanceDue);
   const [paymentMode, setPaymentMode] = useState<string>('Bank Transfer');
@@ -268,50 +271,43 @@ export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh,
           <div className="overflow-x-auto my-6">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#0442A5] text-white font-semibold">
-                  <th className="p-2.5 border border-[#0442A5]">#</th>
-                  <th className="p-2.5 border border-[#0442A5]">Item & Art Description</th>
-                  <th className="p-2.5 border border-[#0442A5]">HSN/SAC</th>
-                  <th className="p-2.5 border border-[#0442A5] text-center">Qty</th>
-                  <th className="p-2.5 border border-[#0442A5] text-right">Rate (₹)</th>
-                  <th className="p-2.5 border border-[#0442A5] text-right">Taxable (₹)</th>
-                  {invoice.items.some(i => (i.igstAmount || 0) > 0 || (i.igstRate || 0) > 0) ? (
-                    <th className="p-2.5 border border-[#0442A5] text-right">IGST</th>
-                  ) : (
-                    <>
-                      <th className="p-2.5 border border-[#0442A5] text-right">CGST</th>
-                      <th className="p-2.5 border border-[#0442A5] text-right">SGST</th>
-                    </>
-                  )}
-                  <th className="p-2.5 border border-[#0442A5] text-right">Total (₹)</th>
+                <tr className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
+                  <th className="py-3 px-3 text-center w-10">#</th>
+                  <th className="py-3 px-3">Product Description &amp; Artifact Code</th>
+                  <th className="py-3 px-3 text-center">HSN/SAC</th>
+                  <th className="py-3 px-3 text-center">Qty</th>
+                  <th className="py-3 px-3 text-right">Unit Price</th>
+                  <th className="py-3 px-3 text-center">Disc %</th>
+                  <th className="py-3 px-3 text-center">GST %</th>
+                  <th className="py-3 px-3 text-right">Amount (₹)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200 border border-neutral-300">
+              <tbody className="divide-y divide-slate-200 border-b border-slate-200">
                 {invoice.items.map((item, index) => {
-                  const hasIgst = (item.igstAmount || 0) > 0 || (item.igstRate || 0) > 0;
+                  const gstPercent = item.gstPercent ?? item.taxRate ?? 12;
+                  const discPercent = item.discountPercent || 0;
+                  const lineTotal = item.totalAmount ?? item.total ?? 0;
                   return (
-                    <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-neutral-50/50'}>
-                      <td className="p-2.5 border border-neutral-200 text-center font-semibold">{index + 1}</td>
-                      <td className="p-2.5 border border-neutral-200 font-semibold text-neutral-900">{item.productTitle || item.productName || 'Heritage Art Piece'}</td>
-                      <td className="p-2.5 border border-neutral-200 text-neutral-600 font-mono">{item.hsnCode || '9701'}</td>
-                      <td className="p-2.5 border border-neutral-200 text-center font-bold">{item.quantity}</td>
-                      <td className="p-2.5 border border-neutral-200 text-right">₹{item.unitPrice.toLocaleString('en-IN')}</td>
-                      <td className="p-2.5 border border-neutral-200 text-right font-semibold">₹{(item.taxableAmount || item.subtotal || 0).toLocaleString('en-IN')}</td>
-                      {hasIgst ? (
-                        <td className="p-2.5 border border-neutral-200 text-right text-neutral-600 font-mono">
-                          {(item.igstAmount || 0) > 0 ? `₹${(item.igstAmount || 0).toLocaleString('en-IN')} (${item.igstRate || item.taxRate || 12}%)` : '-'}
-                        </td>
-                      ) : (
-                        <>
-                          <td className="p-2.5 border border-neutral-200 text-right text-neutral-600 font-mono">
-                            {(item.cgstRate || 0) > 0 ? `₹${(item.cgstAmount || 0).toLocaleString('en-IN')} (${item.cgstRate}%)` : '-'}
-                          </td>
-                          <td className="p-2.5 border border-neutral-200 text-right text-neutral-600 font-mono">
-                            {(item.sgstRate || 0) > 0 ? `₹${(item.sgstAmount || 0).toLocaleString('en-IN')} (${item.sgstRate}%)` : '-'}
-                          </td>
-                        </>
-                      )}
-                      <td className="p-2.5 border border-neutral-200 text-right font-bold text-neutral-900">₹{(item.totalAmount || item.total || 0).toLocaleString('en-IN')}</td>
+                    <tr key={index} className="bg-white hover:bg-slate-50/50">
+                      <td className="py-3.5 px-3 text-center font-semibold text-slate-600">{index + 1}</td>
+                      <td className="py-3.5 px-3">
+                        <p className="font-bold text-slate-900 text-xs">{item.productTitle || item.productName || 'Heritage Art Piece'}</p>
+                        {item.productCode && (
+                          <p className="text-[11px] font-mono text-slate-500 mt-0.5">Code: {item.productCode}</p>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-3 text-center">
+                        <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono text-[11px] font-medium">
+                          {item.hsnCode || '9701'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 text-center font-bold text-slate-900">
+                        {item.quantity} {item.unit || 'Pcs'}
+                      </td>
+                      <td className="py-3.5 px-3 text-right text-slate-700">₹{formatINR(item.unitPrice || 0)}</td>
+                      <td className="py-3.5 px-3 text-center text-slate-600">{discPercent}%</td>
+                      <td className="py-3.5 px-3 text-center font-bold text-[#0442A5]">{gstPercent}%</td>
+                      <td className="py-3.5 px-3 text-right font-bold text-slate-900">₹{formatINR(lineTotal)}</td>
                     </tr>
                   );
                 })}
@@ -333,29 +329,46 @@ export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh,
             <div className="space-y-1.5 text-xs text-right border-t border-b border-neutral-300 py-3">
               <div className="flex justify-between text-neutral-600">
                 <span>Taxable Amount:</span>
-                <span className="font-semibold">₹{invoice.subtotal.toLocaleString('en-IN')}</span>
+                <span className="font-semibold">₹{formatINR(invoice.subtotal || 0)}</span>
               </div>
+              {invoice.items.some(i => (i.igstAmount || 0) > 0) ? (
+                <div className="flex justify-between text-neutral-600">
+                  <span>IGST Tax:</span>
+                  <span className="font-semibold">₹{formatINR(invoice.items.reduce((s, i) => s + (i.igstAmount || 0), 0))}</span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between text-neutral-600">
+                    <span>CGST Tax:</span>
+                    <span className="font-semibold">₹{formatINR(invoice.items.reduce((s, i) => s + (i.cgstAmount || 0), 0))}</span>
+                  </div>
+                  <div className="flex justify-between text-neutral-600">
+                    <span>SGST Tax:</span>
+                    <span className="font-semibold">₹{formatINR(invoice.items.reduce((s, i) => s + (i.sgstAmount || 0), 0))}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-neutral-600">
                 <span>Total Tax (GST Split):</span>
-                <span className="font-semibold">₹{(invoice.totalTax || invoice.totalGst || 0).toLocaleString('en-IN')}</span>
+                <span className="font-semibold">₹{formatINR(invoice.totalTax || invoice.totalGst || 0)}</span>
               </div>
               {(invoice.discountAmount || invoice.totalDiscount || 0) > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Special Heritage Discount:</span>
-                  <span>-₹{(invoice.discountAmount || invoice.totalDiscount || 0).toLocaleString('en-IN')}</span>
+                  <span>-₹{formatINR(invoice.discountAmount || invoice.totalDiscount || 0)}</span>
                 </div>
               )}
               <div className="flex justify-between text-base font-bold text-[#0442A5] border-t border-neutral-300 pt-2 mt-2">
                 <span>GRAND TOTAL:</span>
-                <span>₹{invoice.grandTotal.toLocaleString('en-IN')}</span>
+                <span>₹{formatINR(invoice.grandTotal || 0)}</span>
               </div>
               <div className="flex justify-between text-neutral-700 font-semibold">
                 <span>Amount Paid:</span>
-                <span className="text-emerald-600">₹{invoice.amountPaid.toLocaleString('en-IN')}</span>
+                <span className="text-emerald-600">₹{formatINR(invoice.amountPaid || 0)}</span>
               </div>
               <div className="flex justify-between text-sm font-bold text-red-600">
                 <span>BALANCE DUE:</span>
-                <span>₹{invoice.balanceDue.toLocaleString('en-IN')}</span>
+                <span>₹{formatINR(invoice.balanceDue || 0)}</span>
               </div>
             </div>
           </div>
