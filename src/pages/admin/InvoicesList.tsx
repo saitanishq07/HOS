@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { dbService } from '../../services/db';
 import { Invoice } from '../../types';
 import { InvoiceViewModal } from './InvoiceViewModal';
-import { FileText, PlusCircle, Search, Filter, Eye, Download, Printer, CheckCircle2, Clock, AlertCircle, ArrowUpRight } from 'lucide-react';
+import { FileText, PlusCircle, Search, Filter, Eye, Download, Printer, CheckCircle2, Clock, AlertCircle, ArrowUpRight, Users } from 'lucide-react';
 
 export const InvoicesList: React.FC = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -84,6 +84,14 @@ export const InvoicesList: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-3">
+          <Link
+            to="/admin/customers"
+            className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200/90 flex items-center space-x-2 transition-colors shadow-xs"
+          >
+            <Users className="w-4 h-4 text-indigo-600" />
+            <span>Customers</span>
+          </Link>
+
           <button
             onClick={exportCSV}
             className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200/90 flex items-center space-x-2 transition-colors shadow-xs"

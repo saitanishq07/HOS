@@ -220,7 +220,23 @@ export const CartDrawer: React.FC = () => {
     };
 
     try {
-      // 1. Save invoice to database
+      // 1. Save customer record so patron appears in Existing Customers
+      await DataService.saveCustomer({
+        id: newInvoice.customerId,
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        mobile: formData.phone,
+        address: `${formData.address}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+        billingAddress: `${formData.address}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+        shippingAddress: `${formData.address}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+        city: formData.state,
+        state: formData.state,
+        pincode: formData.pincode,
+        createdAt: new Date().toISOString(),
+      });
+
+      // 2. Save invoice to database
       await DataService.saveInvoice(newInvoice);
 
       // 2. Save order to orders management
@@ -292,6 +308,20 @@ export const CartDrawer: React.FC = () => {
     };
 
     try {
+      await DataService.saveCustomer({
+        id: `cust-${Date.now()}`,
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        mobile: formData.phone,
+        address: `${formData.address}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+        billingAddress: `${formData.address}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+        shippingAddress: `${formData.address}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+        city: formData.state,
+        state: formData.state,
+        pincode: formData.pincode,
+        createdAt: new Date().toISOString(),
+      });
       await DataService.saveOrder(newOrder);
       setConfirmedOrderNumber(intlNumber);
       clearCart();

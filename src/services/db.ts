@@ -661,11 +661,18 @@ export const DataService = {
   },
   saveCustomer: async (customer: Customer): Promise<Customer[]> => {
     const current = await DataService.getCustomers();
-    const idx = current.findIndex(c => c.id === customer.id);
+    const normEmail = customer.email?.trim().toLowerCase();
+    const normPhone = (customer.phone || customer.mobile || '').trim();
+    const idx = current.findIndex(
+      c =>
+        c.id === customer.id ||
+        (normEmail && c.email?.trim().toLowerCase() === normEmail) ||
+        (normPhone && (c.phone?.trim() === normPhone || c.mobile?.trim() === normPhone))
+    );
     let updated: Customer[];
     if (idx >= 0) {
       updated = [...current];
-      updated[idx] = customer;
+      updated[idx] = { ...current[idx], ...customer, id: current[idx].id };
     } else {
       updated = [customer, ...current];
     }
