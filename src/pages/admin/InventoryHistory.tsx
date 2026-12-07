@@ -272,7 +272,9 @@ export const InventoryHistory: React.FC = () => {
               {filteredMovements.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
-                    No stock movements found matching your filters.
+                    {movements.length === 0
+                      ? 'No inventory movements logged yet. Record a Stock IN/OUT entry or receive storefront orders to populate the ledger.'
+                      : 'No stock movements found matching your filters.'}
                   </td>
                 </tr>
               ) : (

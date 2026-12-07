@@ -40,6 +40,10 @@ export const AdminLayout: React.FC = () => {
       }
     };
     fetchCounters();
+    window.addEventListener('hos-storage-update', fetchCounters);
+    return () => {
+      window.removeEventListener('hos-storage-update', fetchCounters);
+    };
   }, [location.pathname]);
 
   const handleLogout = async () => {
@@ -59,7 +63,7 @@ export const AdminLayout: React.FC = () => {
       label: 'Order Management',
       path: '/admin/orders',
       icon: ShoppingBag,
-      badge: urgentOrderCount > 0 ? `${urgentOrderCount} Priority` : `${totalOrderCount}`,
+      badge: urgentOrderCount > 0 ? `${urgentOrderCount} Priority` : totalOrderCount > 0 ? `${totalOrderCount}` : undefined,
       badgeUrgent: urgentOrderCount > 0,
       pastelColor: 'rose'
     },

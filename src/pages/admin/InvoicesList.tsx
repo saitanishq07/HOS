@@ -188,7 +188,9 @@ export const InvoicesList: React.FC = () => {
 
         {filteredInvoices.length === 0 && (
           <div className="p-12 text-center text-slate-400 text-xs">
-            No tax invoices match your current search or status filter.
+            {invoices.length === 0
+              ? 'No tax invoices generated yet. Click "Create New Invoice" or complete an order to generate your first GST invoice.'
+              : 'No tax invoices match your current search or status filter.'}
           </div>
         )}
       </div>

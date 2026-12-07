@@ -268,8 +268,34 @@ export const VendorsManager: React.FC = () => {
       </div>
 
       {/* Vendors Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredVendors.map((vendor) => (
+      {filteredVendors.length === 0 ? (
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center shadow-xs">
+          <div className="max-w-sm mx-auto space-y-3">
+            <Briefcase className="w-9 h-9 text-slate-300 mx-auto" />
+            <h3 className="font-serif text-lg font-bold text-slate-800">
+              {vendors.length === 0 ? 'No Vendors Added Yet' : 'No Matching Vendors'}
+            </h3>
+            <p className="text-xs text-slate-500">
+              {vendors.length === 0
+                ? 'Start fresh by adding your artisan guilds, material suppliers, framers, or courier partners.'
+                : 'Try adjusting your search or category filter.'}
+            </p>
+            {vendors.length === 0 && (
+              <div className="pt-2">
+                <button
+                  onClick={handleOpenAdd}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add New Vendor Partner</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredVendors.map((vendor) => (
           <div
             key={vendor.id}
             className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow"
@@ -343,7 +369,8 @@ export const VendorsManager: React.FC = () => {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Add / Edit Vendor Modal */}
       {isModalOpen && editingVendor && (

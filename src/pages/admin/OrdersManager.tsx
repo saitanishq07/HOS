@@ -19,7 +19,8 @@ import {
   Mail,
   MapPin,
   Calendar,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 
 export const OrdersManager: React.FC = () => {
@@ -72,6 +73,21 @@ export const OrdersManager: React.FC = () => {
       }
     } catch (error) {
       console.error('Error updating order status:', error);
+    }
+  };
+
+  const handleDeleteOrder = async (orderId: string, orderNumber: string) => {
+    if (!window.confirm(`Are you sure you want to remove order ${orderNumber}?`)) return;
+    try {
+      await dbService.deleteOrder(orderId);
+      setStatusMessage(`Order ${orderNumber} deleted`);
+      setTimeout(() => setStatusMessage(null), 3500);
+      if (selectedOrder && (selectedOrder.id === orderId || selectedOrder.orderNumber === orderId)) {
+        setSelectedOrder(null);
+      }
+      loadOrders();
+    } catch (error) {
+      console.error('Error deleting order:', error);
     }
   };
 
@@ -291,8 +307,18 @@ export const OrdersManager: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-slate-400">
-                    No orders match your search or filter criteria.
+                  <td colSpan={7} className="text-center py-14 px-4">
+                    <div className="max-w-sm mx-auto space-y-2">
+                      <ShoppingBag className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p className="font-semibold text-slate-700 text-sm">
+                        {orders.length === 0 ? 'No orders yet' : 'No matching orders found'}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {orders.length === 0
+                          ? 'New customer orders and international inquiries placed from your storefront will appear here automatically.'
+                          : 'Try clearing your search or priority filters.'}
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -389,6 +415,13 @@ export const OrdersManager: React.FC = () => {
                         >
                           <FileText className="w-3.5 h-3.5" />
                         </Link>
+                        <button
+                          onClick={() => handleDeleteOrder(order.id, order.orderNumber)}
+                          className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
+                          title="Delete Order"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
