@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Invoice } from '../../types';
 import { dbService, getImageUrl } from '../../services/db';
-import { Printer, Download, Share2, X, CheckCircle, CreditCard, Sparkles, Building2, Phone, Mail, Save, Eye, FileText } from 'lucide-react';
+import { Printer, Download, Share2, X, CheckCircle, CreditCard, Sparkles, Building2, Phone, Mail, Save, Eye, FileText, Loader2 } from 'lucide-react';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 
 interface Props {
   invoice: Invoice;
@@ -19,10 +21,65 @@ export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh,
   const [paymentMode, setPaymentMode] = useState<string>('Bank Transfer');
   const [paymentRef, setPaymentRef] = useState<string>('');
   const [isLoggingPayment, setIsLoggingPayment] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [error, setError] = useState('');
+  const invoiceRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!invoiceRef.current || isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    setError('');
+    try {
+      const element = invoiceRef.current;
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        onclone: (clonedDoc) => {
+          const clonedEl = clonedDoc.getElementById('printable-invoice');
+          if (clonedEl) {
+            clonedEl.style.overflow = 'visible';
+            clonedEl.style.maxHeight = 'none';
+            clonedEl.style.height = 'auto';
+          }
+        },
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 8;
+      const usableWidth = pageWidth - margin * 2;
+      const usableHeight = pageHeight - margin * 2;
+      const imgHeight = (canvas.height * usableWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = margin;
+
+      pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight);
+      heightLeft -= usableHeight;
+
+      while (heightLeft > 0) {
+        position = margin - (imgHeight - heightLeft);
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', margin, position, usableWidth, imgHeight);
+        heightLeft -= usableHeight;
+      }
+
+      const safeFileName = (invoice.invoiceNumber || 'HouseOfSeetah_Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+      pdf.save(`${safeFileName}.pdf`);
+    } catch (err) {
+      console.error('Error generating invoice PDF:', err);
+      setError('Could not generate PDF automatically. You can use "Print A4 Invoice" → Save as PDF.');
+    } finally {
+      setIsDownloadingPdf(false);
+    }
   };
 
   const handleRecordPayment = async (e: React.FormEvent) => {
@@ -111,6 +168,20 @@ export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh,
                 <span>Share WhatsApp</span>
               </a>
             )}
+
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors shadow-xs disabled:opacity-60"
+            >
+              {isDownloadingPdf ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>{isDownloadingPdf ? 'Generating PDF...' : 'Download PDF'}</span>
+            </button>
 
             <button
               type="button"
@@ -208,7 +279,11 @@ export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh,
         )}
 
         {/* PRINTABLE A4 INVOICE SHEET */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-white text-neutral-900 font-sans print:p-0 print:overflow-visible" id="printable-invoice">
+        <div
+          ref={invoiceRef}
+          className="flex-1 overflow-y-auto p-6 sm:p-10 bg-white text-neutral-900 font-sans print:p-0 print:overflow-visible"
+          id="printable-invoice"
+        >
           {/* Header Branding */}
           <div className="flex justify-between items-start border-b-2 border-[#0442A5] pb-6">
             <div className="flex items-start space-x-4">
@@ -331,20 +406,26 @@ export const InvoiceViewModal: React.FC<Props> = ({ invoice, onClose, onRefresh,
                 <span>Taxable Amount:</span>
                 <span className="font-semibold">₹{formatINR(invoice.subtotal || 0)}</span>
               </div>
-              {invoice.items.some(i => (i.igstAmount || 0) > 0) ? (
+              {(invoice.items.some(i => (i.igstAmount || 0) > 0) || (invoice.igstAmount || 0) > 0) ? (
                 <div className="flex justify-between text-neutral-600">
                   <span>IGST Tax:</span>
-                  <span className="font-semibold">₹{formatINR(invoice.items.reduce((s, i) => s + (i.igstAmount || 0), 0))}</span>
+                  <span className="font-semibold">
+                    ₹{formatINR(invoice.items.reduce((s, i) => s + (i.igstAmount || 0), 0) || invoice.igstAmount || 0)}
+                  </span>
                 </div>
               ) : (
                 <>
                   <div className="flex justify-between text-neutral-600">
                     <span>CGST Tax:</span>
-                    <span className="font-semibold">₹{formatINR(invoice.items.reduce((s, i) => s + (i.cgstAmount || 0), 0))}</span>
+                    <span className="font-semibold">
+                      ₹{formatINR(invoice.items.reduce((s, i) => s + (i.cgstAmount || 0), 0) || invoice.cgstAmount || 0)}
+                    </span>
                   </div>
                   <div className="flex justify-between text-neutral-600">
                     <span>SGST Tax:</span>
-                    <span className="font-semibold">₹{formatINR(invoice.items.reduce((s, i) => s + (i.sgstAmount || 0), 0))}</span>
+                    <span className="font-semibold">
+                      ₹{formatINR(invoice.items.reduce((s, i) => s + (i.sgstAmount || 0), 0) || invoice.sgstAmount || 0)}
+                    </span>
                   </div>
                 </>
               )}
